@@ -49,6 +49,9 @@ public class AccountEntity {
 
     private Integer movementDayOfMonth;
 
+    @Field(targetType = FieldType.DECIMAL128)
+    private BigDecimal minimumDailyAverageBalance;
+
     private List<AccountPersonEntity> holders;
 
     private List<AccountPersonEntity> signers;

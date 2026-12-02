@@ -1,11 +1,11 @@
 package com.proyecto_final.ms_account.application.validator;
 
-import com.proyecto_final.ms_account.domain.exception.AccountTypeNotAllowedException;
-import com.proyecto_final.ms_account.domain.exception.InvalidAccountConditionsException;
-import com.proyecto_final.ms_account.domain.exception.InvalidAccountParticipantsException;
+import com.proyecto_final.ms_account.application.port.out.dto.ProfileConditionsDto;
+import com.proyecto_final.ms_account.domain.exception.*;
 import com.proyecto_final.ms_account.domain.model.AccountPerson;
 import com.proyecto_final.ms_account.domain.model.AccountTypeEnum;
 import com.proyecto_final.ms_account.domain.model.CustomerTypeEnum;
+import com.proyecto_final.ms_account.domain.model.ProfileCodeEnum;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
@@ -53,6 +53,37 @@ public class AccountRulesValidator {
             log.warn("Account rejected, invalid holders ({}) and signers ({}) for customer type {}",
                     holders.size(), signers.size(), customerType);
             throw new InvalidAccountParticipantsException(customerType);
+        }
+    }
+
+    public boolean requiresProfileValidation(ProfileCodeEnum profileCode, AccountTypeEnum accountType) {
+        return (profileCode == ProfileCodeEnum.VIP && accountType == AccountTypeEnum.SAVINGS)
+                || (profileCode == ProfileCodeEnum.PYME && accountType == AccountTypeEnum.CHECKING);
+    }
+
+    public void validateCreditCardOwned(boolean hasActiveCreditCard, String customerId, ProfileCodeEnum profileCode) {
+        if (!hasActiveCreditCard) {
+            log.warn("Account rejected, customer {} with profile {} has no active credit card",
+                    customerId, profileCode);
+            throw new CreditCardRequiredException(customerId, profileCode);
+        }
+    }
+
+    public void validateVipSavingsConditions(ProfileConditionsDto conditions, BigDecimal minimumDailyAverageBalance) {
+        if (minimumDailyAverageBalance == null
+                || minimumDailyAverageBalance.compareTo(conditions.minimumDailyAverageBalance()) < 0) {
+            log.warn("Account rejected, VIP savings requires a minimum daily average balance of {}",
+                    conditions.minimumDailyAverageBalance());
+            throw new InvalidProfileAccountConditionsException(ProfileCodeEnum.VIP,
+                    "minimumDailyAverageBalance must be at least " + conditions.minimumDailyAverageBalance());
+        }
+    }
+
+    public void validatePymeCheckingConditions(BigDecimal maintenanceFee) {
+        if (maintenanceFee == null || maintenanceFee.compareTo(BigDecimal.ZERO) != 0) {
+            log.warn("Account rejected, PYME checking account must be exempt from maintenance fee");
+            throw new InvalidProfileAccountConditionsException(ProfileCodeEnum.PYME,
+                    "maintenanceFee must be zero, PYME is exempt from the maintenance fee");
         }
     }
 }

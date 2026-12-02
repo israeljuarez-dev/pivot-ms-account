@@ -20,6 +20,7 @@ public record AccountResponseDto(
         Integer monthlyMovementLimit,
         BigDecimal maintenanceFee,
         Integer movementDayOfMonth,
+        BigDecimal minimumDailyAverageBalance,
         List<AccountPersonResponseDto> holders,
         List<AccountPersonResponseDto> signers,
         Instant createdAt,

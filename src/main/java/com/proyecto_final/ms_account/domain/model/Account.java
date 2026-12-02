@@ -36,6 +36,8 @@ public class Account {
     // Condición propia de la cuenta a plazo fijo
     private final Integer movementDayOfMonth;
 
+    private final BigDecimal minimumDailyAverageBalance;
+
     private final List<AccountPerson> holders;
 
     private final List<AccountPerson> signers;

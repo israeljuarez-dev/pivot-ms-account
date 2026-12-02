@@ -54,7 +54,7 @@ public class CustomerRestClientAdapter implements CustomerClientPort {
                             "received status " + response.statusCode().value()));
                 })
                 .bodyToMono(CustomerClientResponseDto.class)
-                .map(response -> new CustomerInfoDto(response.id(), response.type()))
+                .map(response -> new CustomerInfoDto(response.id(), response.type(), response.profileCode()))
                 .onErrorMap(WebClientRequestException.class, exception -> {
                     log.error("ms-customer is not reachable", exception);
                     return new CustomerServiceUnavailableException(exception.getMessage());

@@ -29,6 +29,7 @@ public class AccountRestMapper {
                 .monthlyMovementLimit(request.monthlyMovementLimit())
                 .maintenanceFee(request.maintenanceFee())
                 .movementDayOfMonth(request.movementDayOfMonth())
+                .minimumDailyAverageBalance(request.minimumDailyAverageBalance())
                 .holders(toPersons(request.holders()))
                 .signers(toPersons(request.signers()))
                 .build();
@@ -60,6 +61,7 @@ public class AccountRestMapper {
                 .monthlyMovementLimit(account.getMonthlyMovementLimit())
                 .maintenanceFee(account.getMaintenanceFee())
                 .movementDayOfMonth(account.getMovementDayOfMonth())
+                .minimumDailyAverageBalance(account.getMinimumDailyAverageBalance())
                 .holders(toPersonResponses(account.getHolders()))
                 .signers(toPersonResponses(account.getSigners()))
                 .createdAt(account.getCreatedAt())

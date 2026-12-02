@@ -3,12 +3,17 @@ package com.proyecto_final.ms_account.application.service;
 import com.proyecto_final.ms_account.application.port.in.dto.CreateAccountDto;
 import com.proyecto_final.ms_account.application.port.in.uses_cases.CreateAccountUseCase;
 import com.proyecto_final.ms_account.application.port.out.AccountRepositoryPort;
+import com.proyecto_final.ms_account.application.port.out.client.CatalogClientPort;
+import com.proyecto_final.ms_account.application.port.out.client.CreditClientPort;
 import com.proyecto_final.ms_account.application.port.out.client.CustomerClientPort;
 import com.proyecto_final.ms_account.application.port.out.dto.CustomerInfoDto;
+import com.proyecto_final.ms_account.application.port.out.dto.ProfileConditionsDto;
 import com.proyecto_final.ms_account.application.validator.AccountRulesValidator;
 import com.proyecto_final.ms_account.domain.exception.AccountLimitExceededException;
 import com.proyecto_final.ms_account.domain.model.Account;
 import com.proyecto_final.ms_account.domain.model.CustomerTypeEnum;
+import com.proyecto_final.ms_account.domain.model.ProfileCodeEnum;
+import io.reactivex.rxjava3.core.Completable;
 import io.reactivex.rxjava3.core.Single;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -29,6 +34,10 @@ public class CreateAccountService implements CreateAccountUseCase {
 
     private final CustomerClientPort customerClientPort;
 
+    private final CatalogClientPort catalogClientPort;
+
+    private final CreditClientPort creditClientPort;
+
     private final AccountRulesValidator accountRulesValidator;
 
     private final Clock clock;
@@ -39,7 +48,8 @@ public class CreateAccountService implements CreateAccountUseCase {
     @Override
     public Single<Account> create(CreateAccountDto createAccountDto) {
         return Single.defer(() -> findCustomerAfterValidatingConditions(createAccountDto))
-                .flatMap(customer -> createForCustomer(createAccountDto, customer));
+                .flatMap(customer -> validateProfileRequirements(createAccountDto, customer)
+                        .andThen(Single.defer(() -> createForCustomer(createAccountDto, customer))));
     }
 
     /**
@@ -53,6 +63,43 @@ public class CreateAccountService implements CreateAccountUseCase {
                 createAccountDto.movementDayOfMonth());
 
         return customerClientPort.findCustomerById(createAccountDto.customerId());
+    }
+
+    private Completable validateProfileRequirements(CreateAccountDto createAccountDto, CustomerInfoDto customer) {
+        if (!accountRulesValidator.requiresProfileValidation(customer.profileCode(), createAccountDto.type())) {
+            return Completable.complete();
+        }
+
+        return catalogClientPort.findProfileConditions(customer.profileCode(), customer.type())
+                .flatMapCompletable(conditions -> validateCreditCardThenOwnConditions(
+                        createAccountDto, customer, conditions));
+    }
+
+    /**
+     * Valida primero la tarjeta de crédito (si el perfil la exige) y luego la condición propia
+     * del perfil (promedio diario mínimo en VIP, exoneración de comisión en PYME).
+     */
+    private Completable validateCreditCardThenOwnConditions(
+            CreateAccountDto createAccountDto, CustomerInfoDto customer, ProfileConditionsDto conditions) {
+        Completable creditCardCheck = conditions.isCreditCardRequired()
+                ? creditClientPort.hasActiveCreditCard(customer.id())
+                .doOnSuccess(hasCreditCard -> accountRulesValidator.validateCreditCardOwned(
+                        hasCreditCard, customer.id(), customer.profileCode()))
+                .ignoreElement()
+                : Completable.complete();
+
+        return creditCardCheck.andThen(Completable.fromAction(
+                () -> validateOwnProfileCondition(createAccountDto, customer.profileCode(), conditions)));
+    }
+
+    private void validateOwnProfileCondition(
+            CreateAccountDto createAccountDto, ProfileCodeEnum profileCode, ProfileConditionsDto conditions) {
+        if (profileCode == ProfileCodeEnum.VIP) {
+            accountRulesValidator.validateVipSavingsConditions(
+                    conditions, createAccountDto.minimumDailyAverageBalance());
+        } else {
+            accountRulesValidator.validatePymeCheckingConditions(createAccountDto.maintenanceFee());
+        }
     }
 
     /**

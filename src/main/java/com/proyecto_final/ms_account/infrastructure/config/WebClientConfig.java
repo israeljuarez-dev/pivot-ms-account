@@ -10,7 +10,11 @@ import org.springframework.web.reactive.function.client.WebClient;
  * Configura el WebClient de ms-account.
  */
 @Configuration
-@EnableConfigurationProperties(CustomerClientProperties.class)
+@EnableConfigurationProperties({
+        CustomerClientProperties.class,
+        CatalogClientProperties.class,
+        CreditClientProperties.class
+})
 public class WebClientConfig {
 
     /**
@@ -37,7 +41,26 @@ public class WebClientConfig {
             WebClient.Builder loadBalancedWebClientBuilder,
             CustomerClientProperties properties
     ) {
-        // clone: evita modificar el builder compartido
+        return loadBalancedWebClientBuilder.clone()
+                .baseUrl(properties.baseUrl())
+                .build();
+    }
+
+    @Bean
+    public WebClient catalogWebClient(
+            WebClient.Builder loadBalancedWebClientBuilder,
+            CatalogClientProperties properties
+    ) {
+        return loadBalancedWebClientBuilder.clone()
+                .baseUrl(properties.baseUrl())
+                .build();
+    }
+
+    @Bean
+    public WebClient creditWebClient(
+            WebClient.Builder loadBalancedWebClientBuilder,
+            CreditClientProperties properties
+    ) {
         return loadBalancedWebClientBuilder.clone()
                 .baseUrl(properties.baseUrl())
                 .build();

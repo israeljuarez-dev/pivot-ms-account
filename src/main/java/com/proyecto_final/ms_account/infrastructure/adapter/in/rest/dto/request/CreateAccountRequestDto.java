@@ -38,6 +38,9 @@ public record CreateAccountRequestDto(
                 message = "movementDayOfMonth must be between 1 and 28")
         Integer movementDayOfMonth,
 
+        @PositiveOrZero(message = "minimumDailyAverageBalance must be zero or greater")
+        BigDecimal minimumDailyAverageBalance,
+
         @Valid
         List<AccountPersonRequestDto> holders,
 

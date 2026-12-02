@@ -18,6 +18,7 @@ public record CreateAccountDto(
         Integer monthlyMovementLimit,
         BigDecimal maintenanceFee,
         Integer movementDayOfMonth,
+        BigDecimal minimumDailyAverageBalance,
         List<AccountPerson> holders,
         List<AccountPerson> signers
 ) {

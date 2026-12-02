@@ -35,6 +35,10 @@ paths:
         - FIXED_TERM: personal customers only, no limit. Requires movementDayOfMonth.
         - Exactly one of monthlyMovementLimit, maintenanceFee or movementDayOfMonth must be sent, the one matching the type.
         - Business customers require at least one holder. Personal customers accept no holders or signers.
+        - VIP customers opening a SAVINGS account must already have an active credit card with the bank,
+          and must send minimumDailyAverageBalance at least equal to the amount configured in ms-catalog for VIP.
+        - PYME customers opening a CHECKING account must already have an active credit card with the bank,
+          and maintenanceFee must be exactly 0 (PYME is exempt from the maintenance fee).
       operationId: create
       requestBody:
         required: true
@@ -137,13 +141,16 @@ components:
           schema:
             $ref: '#/components/schemas/ErrorResponseDto'
     UnprocessableEntity:
-      description: Business rule violated (customer not found, account type not allowed, invalid conditions or invalid holders and signers)
+      description: |
+        Business rule violated: customer not found, account type not allowed, invalid conditions,
+        invalid holders and signers, missing credit card required by the customer's profile (VIP/PYME),
+        or VIP/PYME-specific conditions not met (minimum daily average balance, maintenance fee exemption)
       content:
         application/json:
           schema:
             $ref: '#/components/schemas/ErrorResponseDto'
     ServiceUnavailable:
-      description: ms-customer is not available
+      description: ms-customer, ms-catalog or ms-credit is not available, or the customer's profile has no conditions configured in ms-catalog
       content:
         application/json:
           schema:
@@ -201,12 +208,17 @@ components:
           type: number
           format: decimal
           minimum: 0
-          description: Required for CHECKING only (may be 0)
+          description: Required for CHECKING only (must be exactly 0 for PYME customers)
         movementDayOfMonth:
           type: integer
           minimum: 1
           maximum: 28
           description: Required for FIXED_TERM only
+        minimumDailyAverageBalance:
+          type: number
+          format: decimal
+          minimum: 0
+          description: Required only when the customer has profile VIP and type is SAVINGS
         holders:
           type: array
           items:
@@ -257,6 +269,9 @@ components:
           format: decimal
         movementDayOfMonth:
           type: integer
+        minimumDailyAverageBalance:
+          type: number
+          format: decimal
         holders:
           type: array
           items:

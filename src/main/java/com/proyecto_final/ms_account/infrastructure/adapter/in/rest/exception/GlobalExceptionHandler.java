@@ -1,12 +1,6 @@
 package com.proyecto_final.ms_account.infrastructure.adapter.in.rest.exception;
 
-import com.proyecto_final.ms_account.domain.exception.AccountLimitExceededException;
-import com.proyecto_final.ms_account.domain.exception.AccountNotFoundException;
-import com.proyecto_final.ms_account.domain.exception.AccountTypeNotAllowedException;
-import com.proyecto_final.ms_account.domain.exception.CustomerNotFoundException;
-import com.proyecto_final.ms_account.domain.exception.CustomerServiceUnavailableException;
-import com.proyecto_final.ms_account.domain.exception.InvalidAccountConditionsException;
-import com.proyecto_final.ms_account.domain.exception.InvalidAccountParticipantsException;
+import com.proyecto_final.ms_account.domain.exception.*;
 import com.proyecto_final.ms_account.infrastructure.adapter.in.rest.dto.response.ErrorResponseDto;
 import io.github.resilience4j.ratelimiter.RequestNotPermitted;
 import lombok.RequiredArgsConstructor;
@@ -57,7 +51,9 @@ public class GlobalExceptionHandler {
             CustomerNotFoundException.class,
             AccountTypeNotAllowedException.class,
             InvalidAccountConditionsException.class,
-            InvalidAccountParticipantsException.class
+            InvalidAccountParticipantsException.class,
+            CreditCardRequiredException.class,
+            InvalidProfileAccountConditionsException.class
     })
     public ResponseEntity<ErrorResponseDto> handleBusinessRuleViolation(RuntimeException exception) {
         return buildResponse(HttpStatus.UNPROCESSABLE_CONTENT, exception.getMessage(), List.of());
@@ -66,9 +62,13 @@ public class GlobalExceptionHandler {
     /**
      * ms-customer no disponible (caído, timeout o circuit breaker abierto): 503.
      */
-    @ExceptionHandler(CustomerServiceUnavailableException.class)
-    public ResponseEntity<ErrorResponseDto> handleCustomerServiceUnavailable(
-            CustomerServiceUnavailableException exception) {
+    @ExceptionHandler({
+            CustomerServiceUnavailableException.class,
+            CatalogServiceUnavailableException.class,
+            CreditServiceUnavailableException.class,
+            CustomerProfileConditionsNotFoundException.class
+    })
+    public ResponseEntity<ErrorResponseDto> handleDependencyUnavailable(RuntimeException exception) {
         return buildResponse(HttpStatus.SERVICE_UNAVAILABLE, exception.getMessage(), List.of());
     }
 
